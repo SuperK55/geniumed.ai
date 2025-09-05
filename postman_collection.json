@@ -1,0 +1,147 @@
+{
+    "info": {
+      "name": "Geniumed Voice Backend (M1)",
+      "_postman_id": "7f6f8bd1-c0c2-4e3f-9f44-collection",
+      "description": "End-to-end tests for Geniumed Voice Backend: leads → outbound call (Twilio) → Retell actions → status callbacks → policy lookup.",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+      {
+        "name": "01 - Health Check",
+        "request": {
+          "method": "GET",
+          "header": [],
+          "url": "{{BASE_URL}}/health"
+        }
+      },
+      {
+        "name": "02 - Create Lead (triggers outbound call)",
+        "request": {
+          "method": "POST",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"name\": \"Maria Silva\",\n  \"phone\": \"11 98888-7777\",\n  \"specialty\": \"Psiquiatria\",\n  \"reason\": \"Ansiedade e sono ruim\",\n  \"source\": \"landing\"\n}"
+          },
+          "url": "{{BASE_URL}}/leads"
+        }
+      },
+      {
+        "name": "03 - Voice TwiML (debug)",
+        "request": {
+          "method": "GET",
+          "header": [],
+          "url": {
+            "raw": "{{BASE_URL}}/voice/twiml?leadId={{LEAD_ID}}",
+            "host": ["{{BASE_URL}}"],
+            "path": ["voice", "twiml"],
+            "query": [{ "key": "leadId", "value": "{{LEAD_ID}}" }]
+          }
+        }
+      },
+      {
+        "name": "04 - Twilio Status Callback (simulate)",
+        "request": {
+          "method": "POST",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"CallSid\": \"CA_TEST_001\",\n  \"CallStatus\": \"no-answer\",\n  \"To\": \"+5511988887777\",\n  \"From\": \"+17176224936\"\n}"
+          },
+          "url": "{{BASE_URL}}/voice/status"
+        }
+      },
+      {
+        "name": "05 - Twilio Status Callback (completed - simulate)",
+        "request": {
+          "method": "POST",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"CallSid\": \"CA_TEST_002\",\n  \"CallStatus\": \"completed\",\n  \"To\": \"+5511988887777\",\n  \"From\": \"+17176224936\"\n}"
+          },
+          "url": "{{BASE_URL}}/voice/status"
+        }
+      },
+      {
+        "name": "06 - Recording Ready (simulate)",
+        "request": {
+          "method": "POST",
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"CallSid\": \"CA_TEST_001\",\n  \"RecordingUrl\": \"https://api.twilio.com/recordings/CA_TEST_001.mp3\"\n}"
+          },
+          "url": "{{BASE_URL}}/voice/recording-ready"
+        }
+      },
+      {
+        "name": "07 - Retell Action: send_payment",
+        "request": {
+          "method": "POST",
+          "header": [
+            { "key": "Content-Type", "value": "application/json" },
+            { "key": "X-Retell-Secret", "value": "{{RETELL_SHARED_SECRET}}" }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"action\": \"send_payment\",\n  \"leadId\": \"{{LEAD_ID}}\",\n  \"amount\": 100,\n  \"currency\": \"BRL\",\n  \"message\": \"dermato esta semana\"\n}"
+          },
+          "url": "{{BASE_URL}}/retell/action"
+        }
+      },
+      {
+        "name": "08 - Retell Action: reschedule",
+        "request": {
+          "method": "POST",
+          "header": [
+            { "key": "Content-Type", "value": "application/json" },
+            { "key": "X-Retell-Secret", "value": "{{RETELL_SHARED_SECRET}}" }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"action\": \"reschedule\",\n  \"leadId\": \"{{LEAD_ID}}\",\n  \"options\": [\n    { \"start_at\": \"today 18:00 local\" },\n    { \"start_at\": \"tomorrow 10:00 local\" }\n  ],\n  \"notes\": \"prefers morning\"\n}"
+          },
+          "url": "{{BASE_URL}}/retell/action"
+        }
+      },
+      {
+        "name": "09 - Retell Action: divergent",
+        "request": {
+          "method": "POST",
+          "header": [
+            { "key": "Content-Type", "value": "application/json" },
+            { "key": "X-Retell-Secret", "value": "{{RETELL_SHARED_SECRET}}" }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"action\": \"divergent\",\n  \"leadId\": \"{{LEAD_ID}}\",\n  \"reason\": \"name/number mismatch\"\n}"
+          },
+          "url": "{{BASE_URL}}/retell/action"
+        }
+      },
+      {
+        "name": "10 - Policy Lookup (doctor authority snippet)",
+        "request": {
+          "method": "GET",
+          "header": [],
+          "url": {
+            "raw": "{{BASE_URL}}/policy/lookup?doctor=Mariane&section=authority",
+            "host": ["{{BASE_URL}}"],
+            "path": ["policy", "lookup"],
+            "query": [
+              { "key": "doctor", "value": "Mariane" },
+              { "key": "section", "value": "authority" }
+            ]
+          }
+        }
+      }
+    ],
+    "event": [],
+    "variable": [
+      { "key": "BASE_URL", "value": "http://localhost:8080", "type": "string" },
+      { "key": "RETELL_SHARED_SECRET", "value": "replace-me", "type": "string" },
+      { "key": "LEAD_ID", "value": "123e4567-e89b-12d3-a456-426614174000", "type": "string" }
+    ]
+  }
+  
